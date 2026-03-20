@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>赛博花园</title>
+  <style>
+    :root{
+      --bg1:#eef8ff;
+      --bg2:#f7fff4;
+      --card:#ffffffcc;
+      --text:#1f2a37;
+      --muted:#6b7280;
+
+      --primary:#5b8cff;
+      --primary2:#7c5cff;
+
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+
+      --shadow: 0 18px 45px rgba(17, 24, 39, .12);
+      --radius: 18px;
+    }
+
+    *{ box-sizing: border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC",
+                   "Hiragino Sans GB", "Microsoft YaHei", Arial, "Noto Sans CJK SC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 15% 15%, #c9f4ff 0%, transparent 60%),
+        radial-gradient(900px 500px at 85% 25%, #d9ffd1 0%, transparent 55%),
+        radial-gradient(900px 600px at 50% 95%, #e7dcff 0%, transparent 60%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 28px 16px;
+    }
+
+    .wrap{
+      width: min(980px, 100%);
+      text-align:center;
+    }
+
+    header h1{
+      margin: 0 0 10px;
+      font-size: clamp(26px, 3.2vw, 36px);
+      letter-spacing: .06em;
+    }
+
+    header p{
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+      max-width: 780px;
+      margin-left:auto;
+      margin-right:auto;
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,.7);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 16px;
+    }
+
+    .garden{
+      margin-top: 12px;
+      padding: 18px 14px;
+      border-radius: calc(var(--radius) - 6px);
+      background: linear-gradient(180deg, rgba(255,255,255,.65), rgba(255,255,255,.35));
+      border: 1px solid rgba(17, 24, 39, .06);
+      display:grid;
+      gap: 12px;
+    }
+
+    .plant-stage{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height: 210px;
+      border-radius: 16px;
+      background:
+        radial-gradient(420px 220px at 50% 68%, rgba(34,197,94,.12), transparent 60%),
+        radial-gradient(420px 260px at 50% 30%, rgba(91,140,255,.10), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.35));
+      border: 1px dashed rgba(17,24,39,.12);
+      position: relative;
+      overflow:hidden;
+    }
+
+    .plant-badge{
+      position:absolute;
+      top: 12px;
+      right: 12px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.62);
+      border: 1px solid rgba(17,24,39,.08);
+      color: var(--muted);
+      font-size: 12px;
+      display:flex;
+      align-items:center;
+      gap: 8px;
+      user-select:none;
+    }
+    .plant-badge strong{
+      color: var(--text);
+      font-weight: 900;
+      letter-spacing: .01em;
+    }
+
+    .plant{
+      font-size: 86px;
+      line-height: 1;
+      filter: drop-shadow(0 10px 18px rgba(17,24,39,.12));
+      user-select:none;
+      transform: translateY(0);
+      transition: transform 220ms ease, filter 220ms ease, opacity 220ms ease;
+    }
+    .plant.soft{ opacity:.95; }
+    .plant.wilt{ transform: translateY(6px); opacity:.85; }
+    .plant.dead{ transform: translateY(10px); opacity:.75; filter: grayscale(.25) drop-shadow(0 10px 18px rgba(17,24,39,.10)); }
+    .plant.bloom{ transform: translateY(-2px); }
+
+    .plant.pulse{
+      animation: pulsePop 520ms ease;
+    }
+
+    @keyframes pulsePop{
+      0%{ transform: translateY(0) scale(1); }
+      45%{ transform: translateY(-3px) scale(1.08); }
+      100%{ transform: translateY(0) scale(1); }
+    }
+
+    .spark{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      opacity:0;
+      transform: translateY(8px);
+      transition: opacity 220ms ease, transform 220ms ease;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: 22px;
+      color: rgba(91,140,255,.85);
+      text-shadow: 0 10px 18px rgba(17,24,39,.10);
+    }
+    .spark.show{
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .stats{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content:center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .pill{
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(17,24,39,.08);
+      background: rgba(255,255,255,.55);
+      display:flex;
+      gap: 6px;
+      align-items:center;
+      justify-content:center;
+      min-width: 120px;
+    }
+
+    .dot{
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(107,114,128,.8);
+      box-shadow: 0 0 0 4px rgba(107,114,128,.12);
+      flex: 0 0 auto;
+    }
+    .dot.good{ background: rgba(34,197,94,1); box-shadow: 0 0 0 4px rgba(34,197,94,.14); }
+    .dot.warn{ background: rgba(245,158,11,1); box-shadow: 0 0 0 4px rgba(245,158,11,.16); }
+    .dot.bad{ background: rgba(239,68,68,1); box-shadow: 0 0 0 4px rgba(239,68,68,.16); }
+    .dot.purple{ background: rgba(124,92,255,1); box-shadow: 0 0 0 4px rgba(124,92,255,.14); }
+
+    .bar{
+      width: min(720px, 100%);
+      margin: 0 auto;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(17,24,39,.08);
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.65);
+    }
+    .bar > div{
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--primary2));
+      border-radius: 999px;
+      transition: width 260ms ease;
+    }
+
+    .controls{
+      margin-top: 0px;
+      display:flex;
+      gap: 10px;
+      justify-content:center;
+      flex-wrap: wrap;
+    }
+
+    button{
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor:pointer;
+      font-size: 14px;
+      color: #0b1220;
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(17,24,39,.10);
+      box-shadow: 0 10px 20px rgba(17,24,39,.10);
+      transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, opacity 120ms ease;
+      min-width: 148px;
+    }
+
+    button:hover{
+      transform: translateY(-1px);
+      box-shadow: 0 14px 26px rgba(17,24,39,.14);
+      background: rgba(255,255,255,.92);
+    }
+
+    button:active{ transform: translateY(0px) scale(.99); }
+
+    button.primary{
+      color: white;
+      background: linear-gradient(135deg, var(--primary), var(--primary2));
+      border: 0;
+    }
+
+    button.good{
+      color: white;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      border: 0;
+    }
+
+    button:disabled{
+      opacity: .55;
+      cursor:not-allowed;
+      transform:none;
+      box-shadow: 0 10px 20px rgba(17,24,39,.08);
+    }
+
+    .log{
+      text-align:left;
+      font-size: 13px;
+      color: var(--muted);
+      background: rgba(255,255,255,.55);
+      border: 1px solid rgba(17,24,39,.08);
+      border-radius: 14px;
+      padding: 12px 12px;
+      line-height: 1.7;
+      min-height: 52px;
+    }
+    .log strong{ color: var(--text); }
+
+    .choose-panel{
+      display:grid;
+      gap: 10px;
+      padding: 14px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(17,24,39,.08);
+      background: rgba(255,255,255,.55);
+      text-align:center;
+      margin-top: 4px;
+    }
+
+    .choose-title{
+      font-weight: 950;
+      letter-spacing: .02em;
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .choose-grid{
+      display:flex;
+      gap: 10px;
+      justify-content:center;
+      flex-wrap: wrap;
+    }
+
+    .flower-btn{
+      min-width: 160px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(17,24,39,.10);
+      background: rgba(255,255,255,.72);
+      box-shadow: 0 10px 20px rgba(17,24,39,.08);
+      transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+      color: var(--text);
+      font-weight: 850;
+      position: relative;
+    }
+
+    .flower-btn:hover{
+      transform: translateY(-1px);
+      box-shadow: 0 14px 26px rgba(17,24,39,.12);
+      background: rgba(255,255,255,.92);
+    }
+
+    .flower-btn.selected{
+      border-color: rgba(124,92,255,.45);
+      box-shadow: 0 0 0 4px rgba(124,92,255,.14), 0 14px 26px rgba(17,24,39,.10);
+    }
+
+    .choose-hint{
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .result-card{
+      width: min(720px, 100%);
+      margin: 0 auto;
+      border-radius: 18px;
+      border: 1px solid rgba(17,24,39,.10);
+      background: rgba(255,255,255,.78);
+      box-shadow: 0 18px 46px rgba(17,24,39,.12);
+      padding: 16px 14px;
+      text-align:center;
+    }
+
+    .result-card.hidden{ display:none; }
+
+    .result-happy-title{
+      font-size: 20px;
+      font-weight: 950;
+      letter-spacing: .02em;
+      margin-bottom: 10px;
+    }
+
+    .result-quote{
+      font-size: 22px;
+      font-weight: 950;
+      line-height: 1.4;
+      color: var(--text);
+      margin: 10px 0 0;
+    }
+
+    .result-actions{
+      margin-top: 12px;
+      display:flex;
+      justify-content:center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* modal */
+    .modal-overlay{
+      position: fixed;
+      inset: 0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: rgba(2,6,23,.30);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+      z-index: 50;
+      padding: 18px;
+    }
+    .modal-overlay.show{
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box{
+      width: min(560px, 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.86);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 22px 60px rgba(2,6,23,.22);
+      transform: translateY(8px) scale(.99);
+      opacity: 0;
+      transition: transform 220ms ease, opacity 220ms ease;
+      padding: 14px 14px 12px;
+      text-align:center;
+    }
+
+    .modal-overlay.show .modal-box{
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .modal-title{
+      font-size: 16px;
+      font-weight: 980;
+      letter-spacing: .02em;
+      margin: 4px 0 6px;
+      color: var(--text);
+    }
+
+    .modal-text{
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.8;
+      margin: 0 0 10px;
+      text-align:center;
+    }
+
+    .modal-countdown{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 10px;
+      user-select:none;
+    }
+
+    .modal-countdown strong{ color: var(--text); }
+
+    .modal-actions{
+      display:flex;
+      justify-content:center;
+      margin-top: 6px;
+    }
+    .modal-actions button{
+      min-width: 140px;
+      box-shadow: none;
+    }
+
+    footer{
+      margin-top: 10px;
+      color: rgba(107,114,128,.95);
+      font-size: 12px;
+      text-align:center;
+    }
+
+    .input-row{
+      display:grid;
+      gap: 8px;
+      justify-content:center;
+      text-align:left;
+      margin-top: 10px;
+    }
+    .input-row label{
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .input-row input{
+      width: 100%;
+      max-width: 420px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(17,24,39,.12);
+      background: rgba(255,255,255,.86);
+      outline: none;
+      color: var(--text);
+      font-size: 14px;
+      box-shadow: 0 10px 20px rgba(17,24,39,.06);
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      *{ transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>赛博花园</h1>
+      <p>把一天的工作当成一株植物：按时浇水，慢慢就会开花。别把自己逼太紧，记得休息也算进度。</p>
+    </header>
+
+    <main class="card" aria-label="游戏区域">
+      <section class="garden" aria-label="花园">
+        <div class="plant-stage" aria-label="当前植物展示">
+          <div class="spark" id="spark" aria-hidden="true">开始了 ✨</div>
+
+          <div class="plant-badge" aria-label="当前花的类型">
+            <span id="flowerBadgeEmoji">🌻</span>
+            <span><strong id="flowerBadgeName">向日葵</strong></span>
+          </div>
+
+          <div class="plant soft" id="plant" title="当前状态">🌱</div>
+        </div>
+
+        <div id="choosePanel" class="choose-panel" aria-label="选择今天的花">
+          <div class="choose-title">今天的心情，种一朵什么花？</div>
+
+          <div class="choose-grid" id="flowerButtons" role="group" aria-label="花的类型选择"></div>
+
+          <div class="choose-hint" id="chooseHint">选好以后，点击「种一朵花」。浇水会提醒你起身活动一下。</div>
+        </div>
+
+        <div class="stats" aria-label="状态信息">
+          <div class="pill" id="statusPill">
+            <span class="dot purple" id="statusDot"></span>
+            <span id="statusText"><strong>状态</strong>：还没开始</span>
+          </div>
+
+          <div class="pill" id="waterPill">
+            <span class="dot" style="background:rgba(91,140,255,1); box-shadow:0 0 0 4px rgba(91,140,255,.14)"></span>
+            <span id="waterText"><strong>浇水</strong>：0 / 8</span>
+          </div>
+
+          <div class="pill" id="countdownPill">
+            <span class="dot" id="countdownDot"></span>
+            <span id="countdownText"><strong>下次提醒</strong>：—</span>
+          </div>
+
+          <div class="pill" id="modePill" aria-label="模式">
+            <span class="dot purple" id="modeDot"></span>
+            <span id="modeText"><strong>模式</strong>：正常</span>
+          </div>
+        </div>
+
+        <div class="bar" aria-label="进度条（8次浇水）">
+          <div id="progressBar"></div>
+        </div>
+
+        <div class="controls" aria-label="按钮区">
+          <button class="primary" id="btnStart" type="button" disabled>种一朵花</button>
+          <button class="good" id="btnWater" type="button" disabled>浇水</button>
+          <button id="btnReset" type="button">重置</button>
+          <button id="btnTestMode" type="button">测试模式（开）</button>
+        </div>
+
+        <div class="log" id="log" aria-live="polite">
+          <strong>提示</strong>：选好花型后点击「种一朵花」，接着每隔 1 小时点一次「浇水」。超过 2 小时没浇会进入枯萎，超过 4 小时需要两次浇水补救。
+        </div>
+
+        <div class="result-card hidden" id="resultHappy" aria-label="开花结果">
+          <div class="result-happy-title" id="resultHappyTitle">🌸 今天顺利下班！</div>
+          <div class="result-quote" id="resultHappyQuote">今天也好好活下来了，去休息吧。</div>
+          <div class="result-actions">
+            <button class="good" id="btnShare" type="button">分享给朋友</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>单文件版 · localStorage 自动保存 · 关掉页面也不会丢</footer>
+  </div>
+
+  <!-- 浇水提醒 modal -->
+  <div class="modal-overlay" id="waterModalOverlay" role="dialog" aria-modal="true" aria-label="浇水提醒">
+    <div class="modal-box">
+      <div class="modal-title" id="waterModalTitle">站起来走一走吧</div>
+      <div class="modal-text" id="waterModalText">去接杯水，让身体动一下。眼睛也该休息一下了。</div>
+      <div class="modal-countdown" aria-live="polite">
+        <span>倒计时</span><strong id="waterModalCountdown">5</strong><span>秒</span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="good" id="btnModalClose">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自定义花输入 modal -->
+  <div class="modal-overlay" id="customModalOverlay" role="dialog" aria-modal="true" aria-label="自定义花输入">
+    <div class="modal-box">
+      <div class="modal-title">自定义花</div>
+      <div class="modal-text">给花取个名字就好，别想太多。</div>
+      <div class="input-row">
+        <label for="customFlowerInput">花的名字</label>
+        <input id="customFlowerInput" type="text" placeholder="比如：今天想摆烂花" maxlength="20" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btnCustomCancel" style="min-width:140px; background:rgba(255,255,255,.9); border:1px solid rgba(17,24,39,.10); color:#0b1220; box-shadow:none;">取消</button>
+        <button type="button" class="good" id="btnCustomSave" style="min-width:140px; margin-left:10px;">保存并选择</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    ;(function(){
+      const STORAGE_KEY = "cyberGarden_officeBreak_v1";
+      const CUSTOM_KEY = "cyberGarden_customFlowers_v1";
+      const TARGET_WATERING = 8;
+      const SHARE_URL = "https://XXX";
+
+      const $ = (id) => document.getElementById(id);
+
+      const plantEl = $("plant");
+      const sparkEl = $("spark");
+
+      const statusDot = $("statusDot");
+      const statusText = $("statusText");
+
+      const waterText = $("waterText");
+      const countdownDot = $("countdownDot");
+      const countdownText = $("countdownText");
+
+      const modeDot = $("modeDot");
+      const modeText = $("modeText");
+      const btnTestMode = $("btnTestMode");
+
+      const progressBar = $("progressBar");
+      const logEl = $("log");
+
+      const btnStart = $("btnStart");
+      const btnWater = $("btnWater");
+      const btnReset = $("btnReset");
+
+      const choosePanel = $("choosePanel");
+      const chooseHint = $("chooseHint");
+      const flowerButtons = $("flowerButtons");
+
+      const flowerBadgeEmoji = $("flowerBadgeEmoji");
+      const flowerBadgeName = $("flowerBadgeName");
+
+      const resultHappy = $("resultHappy");
+      const btnShare = $("btnShare");
+
+      const waterModalOverlay = $("waterModalOverlay");
+      const waterModalTitle = $("waterModalTitle");
+      const waterModalText = $("waterModalText");
+      const waterModalCountdown = $("waterModalCountdown");
+      const btnModalClose = $("btnModalClose");
+
+      const customModalOverlay = $("customModalOverlay");
+      const customFlowerInput = $("customFlowerInput");
+      const btnCustomCancel = $("btnCustomCancel");
+      const btnCustomSave = $("btnCustomSave");
+
+      const FLOWER_PRESET = {
+        sunflower: { emoji: "🌻", name: "向日葵" },
+        rose: { emoji: "🌹", name: "玫瑰" },
+        cactus: { emoji: "🌵", name: "仙人掌" }
+      };
+
+      const FLOWER_MODAL_NORMAL = {
+        title: "站起来走一走吧",
+        text: "去接杯水，让身体动一下。眼睛也该休息一下了。"
+      };
+
+      const FLOWER_MODAL_DEAD = {
+        title: "你有点太专注了",
+        text: "记得让自己停一下。不只是花需要水，你也需要休息。"
+      };
+
+      const state = loadState();
+      let lastRenderedStatus = null;
+
+      // modal countdown
+      let modalEndAt = 0;
+      let modalTickId = null;
+
+      // custom flower selection state
+      let pendingCustomId = null;
+
+      const customFlowers = loadCustomFlowers();
+
+      function now(){ return Date.now(); }
+      function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+      function pad2(n){ return String(n).padStart(2, "0"); }
+
+      function formatDuration(ms){
+        const s = Math.max(0, Math.floor(ms / 1000));
+        const hh = Math.floor(s / 3600);
+        const mm = Math.floor((s % 3600) / 60);
+        const ss = s % 60;
+        if (hh > 0) return `${hh}:${pad2(mm)}:${pad2(ss)}`;
+        return `${mm}:${pad2(ss)}`;
+      }
+
+      function safeSetText(el, text){
+        if (!el) return;
+        el.textContent = text;
+      }
+
+      function safeSetHTML(el, html){
+        if (!el) return;
+        el.innerHTML = html;
+      }
+
+      function safeSetClass(el, className){
+        if (!el) return;
+        el.className = className;
+      }
+
+      function safeAddClass(el, className){
+        if (!el) return;
+        el.classList.add(className);
+      }
+
+      function safeRemoveClass(el, className){
+        if (!el) return;
+        el.classList.remove(className);
+      }
+
+      function showSpark(text){
+        if (!sparkEl) return;
+        sparkEl.textContent = text;
+        safeAddClass(sparkEl, "show");
+        window.clearTimeout(showSpark._t);
+        showSpark._t = window.setTimeout(() => safeRemoveClass(sparkEl, "show"), 650);
+      }
+
+      function saveState(){
+        try{
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }catch{}
+      }
+
+      function loadState(){
+        try{
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw){
+            return {
+              startTime: null,
+              lastWaterTime: null,
+              wateringCount: 0,
+              finished: "none", // none | bloom | dead
+              testMode: false,
+              flowerKey: null, // 'sunflower' | 'rose' | 'cactus' | 'custom:<id>'
+              // dead rescue progress: 0/1 while stuck, reset to 0 when recovered
+              deadRescueSteps: 0
+            };
+          }
+          const parsed = JSON.parse(raw);
+          return {
+            startTime: typeof parsed.startTime === "number" ? parsed.startTime : null,
+            lastWaterTime: typeof parsed.lastWaterTime === "number" ? parsed.lastWaterTime : null,
+            wateringCount: typeof parsed.wateringCount === "number" ? parsed.wateringCount : 0,
+            finished: (parsed.finished === "bloom") ? "bloom" : "none",
+            testMode: typeof parsed.testMode === "boolean" ? parsed.testMode : false,
+            flowerKey: typeof parsed.flowerKey === "string" ? parsed.flowerKey : null,
+            deadRescueSteps: (typeof parsed.deadRescueSteps === "number") ? parsed.deadRescueSteps : 0
+          };
+        }catch{
+          return {
+            startTime: null,
+            lastWaterTime: null,
+            wateringCount: 0,
+            finished: "none",
+            testMode: false,
+            flowerKey: null,
+            deadRescueSteps: 0
+          };
+        }
+      }
+
+      function loadCustomFlowers(){
+        try{
+          const raw = localStorage.getItem(CUSTOM_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed
+            .filter(x => x && typeof x.id === "string" && typeof x.name === "string" && x.name.trim())
+            .slice(0, 20);
+        }catch{
+          return [];
+        }
+      }
+
+      function saveCustomFlowers(){
+        try{
+          localStorage.setItem(CUSTOM_KEY, JSON.stringify(customFlowers));
+        }catch{}
+      }
+
+      function getTimeConfig(){
+        // 测试模式：1小时=10秒
+        const ONE_HOUR = state.testMode ? 10 * 1000 : 60 * 60 * 1000;
+        return {
+          ONE_HOUR,
+          WILT_AFTER: 2 * ONE_HOUR,   // >2h => 枯萎中
+          DEAD_AFTER: 4 * ONE_HOUR    // >4h => 已枯萎
+        };
+      }
+
+      function isStarted(){
+        return typeof state.startTime === "number" && typeof state.lastWaterTime === "number";
+      }
+
+      function getTimeGap(){
+        if (!isStarted()) return null;
+        return now() - state.lastWaterTime;
+      }
+
+      function getLiveStatus(){
+        // 返回：growing | wilting | dead | bloom(最终)
+        if (state.finished === "bloom") return "bloom";
+        if (!isStarted()) return "none";
+
+        const { WILT_AFTER, DEAD_AFTER } = getTimeConfig();
+        const gap = getTimeGap();
+
+        const timeDead = gap >= DEAD_AFTER;
+        const timeWilt = gap >= WILT_AFTER;
+
+        // deadRescueSteps>0 表示仍需补救（保持“已枯萎”展示）
+        if (state.deadRescueSteps >= 1) return "dead";
+        if (timeDead) return "dead";
+        if (timeWilt) return "wilting";
+        return "growing";
+      }
+
+      function canWaterNow(){
+        if (!isStarted()) return false;
+        if (state.finished === "bloom") return false;
+
+        // 第一次浇水：允许立即进行
+        if (state.wateringCount === 0) return true;
+
+        const { ONE_HOUR } = getTimeConfig();
+        return (now() - state.lastWaterTime) >= ONE_HOUR;
+      }
+
+      function getNextWaterInMs(){
+        if (!isStarted()) return null;
+
+        if (state.wateringCount === 0) return 0;
+
+        const { ONE_HOUR } = getTimeConfig();
+        const gap = now() - state.lastWaterTime;
+        return Math.max(0, ONE_HOUR - gap);
+      }
+
+      function getFlowerInfoByKey(key){
+        if (!key) return { emoji: "🌻", name: "向日葵" };
+        if (key in FLOWER_PRESET) return FLOWER_PRESET[key];
+
+        if (key.startsWith("custom:")){
+          const id = key.slice("custom:".length);
+          const found = customFlowers.find(x => x.id === id);
+          if (found) return { emoji: "🌼", name: found.name };
+          return { emoji: "🌼", name: "自定义花" };
+        }
+        return { emoji: "🌻", name: "向日葵" };
+      }
+
+      function updateFlowerBadge(){
+        const info = getFlowerInfoByKey(state.flowerKey);
+        safeSetText(flowerBadgeEmoji, info.emoji);
+        safeSetText(flowerBadgeName, info.name);
+      }
+
+      function clearFlowerButtons(){
+        if (!flowerButtons) return;
+        flowerButtons.innerHTML = "";
+      }
+
+      function renderFlowerButtons(){
+        if (!flowerButtons) return;
+
+        clearFlowerButtons();
+
+        const mkBtn = (key, labelEmoji, labelName, selected) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "flower-btn" + (selected ? " selected" : "");
+          btn.dataset.key = key;
+          btn.innerHTML = `<span>${labelEmoji}</span><span>${labelName}</span>`;
+          btn.addEventListener("click", () => selectFlowerKey(key));
+          return btn;
+        };
+
+        const selectedKey = state.flowerKey;
+
+        // preset
+        Object.keys(FLOWER_PRESET).forEach(k => {
+          const f = FLOWER_PRESET[k];
+          flowerButtons.appendChild(mkBtn(k, f.emoji, f.name, selectedKey === k));
+        });
+
+        // custom flowers
+        customFlowers.forEach(cf => {
+          const key = `custom:${cf.id}`;
+          flowerButtons.appendChild(mkBtn(key, "🌼", cf.name, selectedKey === key));
+        });
+
+        // custom option
+        const customBtn = document.createElement("button");
+        customBtn.type = "button";
+        customBtn.className = "flower-btn";
+        customBtn.dataset.key = "custom:__create__";
+        customBtn.innerHTML = `<span>✨</span><span>自定义花</span>`;
+        customBtn.addEventListener("click", () => openCustomFlowerModal());
+        flowerButtons.appendChild(customBtn);
+      }
+
+      function selectFlowerKey(key){
+        state.flowerKey = key;
+        state.deadRescueSteps = 0;
+        saveState();
+
+        hideHappyResult();
+        lastRenderedStatus = null;
+
+        updateFlowerBadge();
+        renderFlowerButtons();
+
+        if (isStarted()){
+          // 已开始时不允许切换以免乱套；这里就只更新徽标与提示
+          safeSetHTML(logEl, "<strong>已在进行中。</strong> 花型已更新展示，但计时/状态仍按当前进度继续。");
+        }else{
+          safeSetHTML(logEl, "<strong>选好了。</strong> 现在可以点「种一朵花」。");
+        }
+
+        renderButtonsEnabled();
+      }
+
+      function renderButtonsEnabled(){
+        const started = isStarted();
+        const hasFlower = !!state.flowerKey;
+
+        if (btnStart) btnStart.disabled = started || !hasFlower;
+        if (btnWater) btnWater.disabled = !started || !canWaterNow();
+      }
+
+      function updateModeUI(){
+        if (state.testMode){
+          safeSetClass(modeDot, "dot warn");
+          safeSetHTML(modeText, "<strong>模式</strong>：测试");
+          if (btnTestMode) btnTestMode.textContent = "测试模式（关）";
+        }else{
+          safeSetClass(modeDot, "dot purple");
+          safeSetHTML(modeText, "<strong>模式</strong>：正常");
+          if (btnTestMode) btnTestMode.textContent = "测试模式（开）";
+        }
+      }
+
+      function setStatusPill(status){
+        if (!statusDot || !statusText) return;
+
+        if (status === "none"){
+          safeSetClass(statusDot, "dot purple");
+          safeSetHTML(statusText, "<strong>状态</strong>：还没开始");
+        }else if (status === "growing"){
+          safeSetClass(statusDot, "dot good");
+          safeSetHTML(statusText, "<strong>状态</strong>：成长中");
+        }else if (status === "wilting"){
+          safeSetClass(statusDot, "dot warn");
+          safeSetHTML(statusText, "<strong>状态</strong>：枯萎中");
+        }else if (status === "dead"){
+          safeSetClass(statusDot, "dot bad");
+          safeSetHTML(statusText, "<strong>状态</strong>：已枯萎");
+        }else if (status === "bloom"){
+          safeSetClass(statusDot, "dot purple");
+          safeSetHTML(statusText, "<strong>状态</strong>：开花了");
+        }
+      }
+
+      function updateStats(status){
+        const count = clamp(state.wateringCount, 0, TARGET_WATERING);
+        if (waterText) safeSetHTML(waterText, `<strong>浇水</strong>：${count} / ${TARGET_WATERING}`);
+
+        if (progressBar){
+          const progress = clamp(state.wateringCount / TARGET_WATERING, 0, 1) * 100;
+          progressBar.style.width = `${progress}%`;
+        }
+
+        const nextIn = getNextWaterInMs();
+        if (nextIn === null){
+          if (countdownDot) safeSetClass(countdownDot, "dot");
+          if (countdownText) safeSetHTML(countdownText, "<strong>下次提醒</strong>：—");
+          return;
+        }
+
+        if (status === "bloom"){
+          if (countdownDot) safeSetClass(countdownDot, "dot purple");
+          if (countdownText) safeSetHTML(countdownText, "<strong>下次提醒</strong>：今天结束了");
+          return;
+        }
+
+        if (status === "dead" && state.deadRescueSteps === 1){
+          if (countdownDot) safeSetClass(countdownDot, "dot bad");
+          if (countdownText) safeSetHTML(countdownText, "<strong>下次提醒</strong>：再浇一次就能回到成长中");
+          return;
+        }
+
+        if (nextIn === 0 && canWaterNow()){
+          if (countdownDot) safeSetClass(countdownDot, "dot good");
+          if (countdownText) safeSetHTML(countdownText, "<strong>下次提醒</strong>：现在就可以");
+          return;
+        }
+
+        if (status === "dead"){
+          if (countdownDot) safeSetClass(countdownDot, "dot bad");
+          if (countdownText) safeSetHTML(countdownText, `<strong>下次提醒</strong>：${formatDuration(nextIn)}`);
+          return;
+        }
+
+        if (status === "wilting"){
+          if (countdownDot) safeSetClass(countdownDot, "dot warn");
+          if (countdownText) safeSetHTML(countdownText, `<strong>下次提醒</strong>：${formatDuration(nextIn)}`);
+          return;
+        }
+
+        if (status === "growing"){
+          if (countdownDot) safeSetClass(countdownDot, "dot good");
+          if (countdownText) safeSetHTML(countdownText, `<strong>下次提醒</strong>：${formatDuration(nextIn)}`);
+          return;
+        }
+
+        if (countdownDot) safeSetClass(countdownDot, "dot");
+        if (countdownText) safeSetHTML(countdownText, `<strong>下次提醒</strong>：${formatDuration(nextIn)}`);
+      }
+
+      function setPlant(status){
+        if (!plantEl) return;
+
+        const keepPulse = plantEl.classList.contains("pulse");
+
+        if (status === "none"){
+          safeSetText(plantEl, "🌱");
+          safeSetClass(plantEl, "plant soft");
+        }else if (status === "growing"){
+          safeSetText(plantEl, "🌿");
+          safeSetClass(plantEl, "plant soft");
+        }else if (status === "wilting"){
+          safeSetText(plantEl, "🌿");
+          safeSetClass(plantEl, "plant soft wilt");
+        }else if (status === "dead"){
+          safeSetText(plantEl, "🥀");
+          safeSetClass(plantEl, "plant dead");
+        }else if (status === "bloom"){
+          safeSetText(plantEl, "🌸");
+          safeSetClass(plantEl, "plant bloom");
+        }
+
+        if (keepPulse){
+          safeAddClass(plantEl, "pulse");
+        }
+      }
+
+      function setLogForStatus(status){
+        if (!logEl) return;
+
+        const testHint = state.testMode
+          ? "（测试模式：1小时=10秒，2小时枯萎=20秒，4小时已枯萎=40秒）"
+          : "";
+
+        if (status === "none"){
+          safeSetHTML(logEl, `<strong>提示</strong>：先选花型，再点击「种一朵花」。${testHint}`.trim());
+          return;
+        }
+
+        if (status === "growing"){
+          safeSetHTML(logEl, "<strong>成长中。</strong> 你不需要硬撑，只要按点浇水就好。");
+          return;
+        }
+
+        if (status === "wilting"){
+          safeSetHTML(logEl, "<strong>枯萎中。</strong> 没关系，正常浇水一次就能回到成长中。");
+          return;
+        }
+
+        if (status === "dead"){
+          if (state.deadRescueSteps === 1){
+            safeSetHTML(logEl, "<strong>已枯萎。</strong> 还差一次浇水，你就能恢复到成长中。");
+          }else{
+            safeSetHTML(logEl, "<strong>已枯萎。</strong> 先把第一口水喝完。你会好的。");
+          }
+          return;
+        }
+
+        if (status === "bloom"){
+          safeSetHTML(logEl, "<strong>开花 🌸</strong>：今天你已经做到很好了。去休息吧。");
+          return;
+        }
+      }
+
+      function showHappyResult(){
+        if (!resultHappy) return;
+        resultHappy.classList.remove("hidden");
+      }
+
+      function hideHappyResult(){
+        if (!resultHappy) return;
+        resultHappy.classList.add("hidden");
+      }
+
+      function showWaterModalByContext(statusBeforeWater){
+        if (!waterModalOverlay) return;
+
+        const cfg = (statusBeforeWater === "dead") ? FLOWER_MODAL_DEAD : FLOWER_MODAL_NORMAL;
+
+        safeSetText(waterModalTitle, cfg.title);
+        safeSetText(waterModalText, cfg.text);
+
+        // 真实 5 秒倒计时：用 endAt 计算，避免 setInterval 漂移
+        modalEndAt = now() + 5000;
+        if (modalTickId) window.clearInterval(modalTickId);
+
+        safeSetText(waterModalCountdown, "5");
+        waterModalOverlay.classList.add("show");
+
+        modalTickId = window.setInterval(() => {
+          const remainMs = modalEndAt - now();
+          const remainSec = Math.max(0, Math.ceil(remainMs / 1000));
+          safeSetText(waterModalCountdown, String(remainSec));
+          if (remainSec <= 0){
+            closeWaterModal();
+          }
+        }, 125);
+      }
+
+      function closeWaterModal(){
+        if (modalTickId){
+          window.clearInterval(modalTickId);
+          modalTickId = null;
+        }
+        modalEndAt = 0;
+        if (waterModalOverlay) waterModalOverlay.classList.remove("show");
+      }
+
+      function openCustomFlowerModal(){
+        if (!customModalOverlay || !customFlowerInput) return;
+        pendingCustomId = "custom:" + String(Date.now());
+
+        customFlowerInput.value = "";
+        safeRemoveClass(customModalOverlay, "hidden");
+        customModalOverlay.classList.add("show");
+
+        setTimeout(() => {
+          try{ customFlowerInput.focus(); }catch{}
+        }, 0);
+      }
+
+      function closeCustomFlowerModal(){
+        if (!customModalOverlay) return;
+        customModalOverlay.classList.remove("show");
+        pendingCustomId = null;
+      }
+
+      function saveCustomFlower(){
+        const raw = (customFlowerInput && customFlowerInput.value) ? customFlowerInput.value.trim() : "";
+        if (!raw) return;
+
+        const name = raw.slice(0, 20);
+
+        const id = pendingCustomId ? pendingCustomId.slice("custom:".length) : String(Date.now());
+        const newItem = { id: id, name: name };
+
+        // prevent duplicates by name (lightly)
+        const exists = customFlowers.some(x => x.name === name);
+        if (!exists){
+          customFlowers.unshift(newItem);
+          customFlowers.splice(0, 20);
+          saveCustomFlowers();
+        }
+
+        const finalKey = `custom:${newItem.id}`;
+        selectFlowerKey(finalKey);
+        closeCustomFlowerModal();
+      }
+
+      async function shareOnBloom(){
+        const title = "来种一朵花吧";
+        const text = "我在这里种了一朵花，它会提醒我按时休息。你也来试试吧 🌸";
+        const url = SHARE_URL;
+
+        try{
+          if (navigator.share && typeof navigator.share === "function"){
+            await navigator.share({ title, text, url });
+            return;
+          }
+        }catch{
+          // 若用户取消或失败，不强行 fallback
+          return;
+        }
+
+        // 不支持 navigator.share：弹提示框
+        try{
+          if (navigator.clipboard && navigator.clipboard.writeText){
+            await navigator.clipboard.writeText(url);
+          }
+        }catch{}
+
+        window.alert("复制这个链接分享给朋友吧：" + url);
+      }
+
+      function render(){
+        try{
+          const status = getLiveStatus();
+
+          if (status === "bloom"){
+            showHappyResult();
+          }else{
+            hideHappyResult();
+          }
+
+          setPlant(status);
+          updateFlowerBadge();
+
+          updateModeUI();
+          setStatusPill(status);
+          updateStats(status);
+          updateButtons(status);
+
+          if (status !== lastRenderedStatus){
+            lastRenderedStatus = status;
+            setLogForStatus(status);
+          }
+
+          if (choosePanel){
+            const started = isStarted();
+            choosePanel.style.display = started ? "none" : "grid";
+          }
+
+        }catch(e){
+          // 兜底：不要让页面空白
+          if (logEl){
+            safeSetHTML(logEl, "<strong>发生了一点小问题</strong>。你可以点「重置」再试一次。");
+          }
+        }
+      }
+
+      function updateButtons(status){
+        const started = isStarted();
+
+        if (btnStart){
+          btnStart.disabled = started || !state.flowerKey;
+        }
+        if (btnWater){
+          btnWater.disabled = !started || status === "bloom" || !canWaterNow();
+        }
+      }
+
+      function startFlowering(){
+        if (!state.flowerKey){
+          if (logEl) safeSetHTML(logEl, "<strong>先选花型吧。</strong> 选一朵代表你今天的心情。");
+          return;
+        }
+
+        state.startTime = now();
+        state.lastWaterTime = now();
+        state.wateringCount = 0;
+        state.finished = "none";
+        state.deadRescueSteps = 0;
+
+        saveState();
+
+        hideHappyResult();
+        closeWaterModal();
+
+        lastRenderedStatus = null;
+        showSpark("开始了 ✨");
+        if (logEl) safeSetHTML(logEl, "<strong>种下去了。</strong> 你可以立刻点一次「浇水」。");
+        render();
+      }
+
+      function waterOnce(){
+        if (!isStarted()) return;
+
+        const statusBefore = getLiveStatus();
+        if (statusBefore === "bloom") return;
+
+        if (!canWaterNow()){
+          showSpark("还没到 ⏳");
+          if (logEl) safeSetHTML(logEl, "<strong>还没到时间。</strong> 先休息一下吧。喝口水，眨眨眼。");
+          render();
+          return;
+        }
+
+        // 成功浇水
+        state.lastWaterTime = now();
+        state.wateringCount = clamp(state.wateringCount + 1, 0, TARGET_WATERING);
+
+        // 枯萎补救规则（严格按要求）
+        if (statusBefore === "wilting"){
+          // 枯萎中：只需要正常浇水 1 次恢复为成长中
+          state.deadRescueSteps = 0;
+        }else if (statusBefore === "dead"){
+          // 已枯萎：连续浇水 2 次才能恢复为成长中
+          state.deadRescueSteps = clamp(state.deadRescueSteps + 1, 0, 2);
+          if (state.deadRescueSteps >= 2){
+            state.deadRescueSteps = 0; // 恢复
+          }
+        }
+
+        saveState();
+
+        showSpark("+1 💧");
+
+        // 成功浇水后弹窗（必须 5 秒）
+        showWaterModalByContext(statusBefore);
+
+        if (state.wateringCount >= TARGET_WATERING){
+          state.finished = "bloom";
+          state.deadRescueSteps = 0;
+          saveState();
+
+          lastRenderedStatus = null;
+          showSpark("开花 🌸");
+          render();
+          if (logEl) safeSetHTML(logEl, "<strong>开花 🌸</strong>：今天顺利下班了。去休息吧。");
+          return;
+        }
+
+        lastRenderedStatus = null;
+        render();
+
+        if (logEl){
+          if (statusBefore === "dead"){
+            safeSetHTML(logEl, "<strong>你在补救。</strong> 第 " + state.deadRescueSteps + " 次补救进度已记录。继续。");
+          }else if (statusBefore === "wilting"){
+            safeSetHTML(logEl, "<strong>补上水了。</strong> 它正在回到成长中。");
+          }else{
+            safeSetHTML(logEl, "第 <strong>" + state.wateringCount + "</strong> 次「浇水」（共 " + TARGET_WATERING + " 次）。");
+          }
+        }
+      }
+
+      function resetGame(){
+        state.startTime = null;
+        state.lastWaterTime = null;
+        state.wateringCount = 0;
+        state.finished = "none";
+        state.deadRescueSteps = 0;
+        saveState();
+
+        closeWaterModal();
+        hideHappyResult();
+        lastRenderedStatus = null;
+
+        showSpark("重置完成");
+        if (logEl){
+          safeSetHTML(logEl, "<strong>提示</strong>：重新开始前，先选好花型。然后点击「种一朵花」。" + (state.testMode ? "" : ""));
+        }
+        render();
+      }
+
+      function toggleTestMode(){
+        state.testMode = !state.testMode;
+        saveState();
+
+        showSpark(state.testMode ? "测试模式开 🚀" : "回到正常模式");
+        lastRenderedStatus = null;
+        render();
+
+        if (logEl){
+          safeSetHTML(logEl, state.testMode
+            ? "<strong>测试模式已开启。</strong> 时间被加速了，方便你快速观察状态变化。"
+            : "<strong>已切回正常模式。</strong> 时间恢复原来的节奏。"
+          );
+        }
+      }
+
+      function bindEvents(){
+        btnStart && btnStart.addEventListener("click", startFlowering);
+        btnWater && btnWater.addEventListener("click", waterOnce);
+        btnReset && btnReset.addEventListener("click", resetGame);
+        btnTestMode && btnTestMode.addEventListener("click", toggleTestMode);
+
+        btnModalClose && btnModalClose.addEventListener("click", closeWaterModal);
+        waterModalOverlay && waterModalOverlay.addEventListener("click", (e) => {
+          if (e.target === waterModalOverlay) closeWaterModal();
+        });
+
+        btnShare && btnShare.addEventListener("click", shareOnBloom);
+
+        btnCustomCancel && btnCustomCancel.addEventListener("click", closeCustomFlowerModal);
+        btnCustomSave && btnCustomSave.addEventListener("click", saveCustomFlower);
+        customModalOverlay && customModalOverlay.addEventListener("click", (e) => {
+          if (e.target === customModalOverlay) closeCustomFlowerModal();
+        });
+
+        if (customFlowerInput){
+          customFlowerInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") saveCustomFlower();
+            if (e.key === "Escape") closeCustomFlowerModal();
+          });
+        }
+      }
+
+      // init
+      bindEvents();
+      updateModeUI();
+      renderFlowerButtons();
+      updateFlowerBadge();
+
+      if (!state.flowerKey){
+        // 默认给向日葵，方便新手不用纠结
+        state.flowerKey = "sunflower";
+        saveState();
+        renderFlowerButtons();
+        updateFlowerBadge();
+      }
+
+      renderButtonsEnabled();
+      hideHappyResult();
+      closeWaterModal();
+      closeCustomFlowerModal();
+
+      render();
+      setInterval(render, 1000);
+    })();
+  </script>
+</body>
+</html>
